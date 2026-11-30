@@ -8,3 +8,12 @@ services:
     volumes:
       - ./notebooks:/home/work/notebooks
       - ./data:/home/work/data
+  dashboard:
+    build: .
+    container_name: dashboard-lakehouse
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./dashboard:/home/work/dashboard
+      - ./data:/home/work/data
+    command: ["streamlit", "run", "/home/work/dashboard/app.py", "--server.address=0.0.0.0", "--server.port=8501"]

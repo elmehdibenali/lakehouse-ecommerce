@@ -2,7 +2,7 @@
 
 Pipeline Big Data en **PySpark** et architecture **Médaillon** (Bronze, Silver, Gold) sur le jeu de données public **Olist** (e-commerce brésilien : 9 fichiers CSV, environ 100 000 commandes, 2016 à 2018). Le projet va de l'audit des données brutes jusqu'à un modèle en étoile et six familles d'indicateurs métier, avec réconciliation du chiffre d'affaires entre les couches et une étude d'optimisation Spark mesurée.
 
-Auteur : `<ton nom>`, étudiant en Big Data, EMSI (Maroc).
+Auteur : `El Mehdi Benali`, étudiant en Big Data, EMSI (Maroc).
 
 ## Architecture
 

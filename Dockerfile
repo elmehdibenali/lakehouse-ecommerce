@@ -1,6 +1,6 @@
 FROM python:3.11-slim-bookworm
 
-# Java (obligatoire pour Spark) + outils système
+# Java (obligatoire pour Spark) + outils systeme
 RUN apt-get update && apt-get install -y --no-install-recommends \
     default-jre-headless procps \
     && rm -rf /var/lib/apt/lists/*
@@ -15,12 +15,15 @@ RUN pip install --default-timeout=1000 --retries 10 pandas matplotlib
 # JupyterLab
 RUN pip install --default-timeout=1000 --retries 10 jupyterlab
 
-# PySpark depuis le fichier téléchargé en local (pas de téléchargement réseau)
+# Streamlit + Plotly (tableau de bord)
+RUN pip install --default-timeout=1000 --retries 10 streamlit plotly
+
+# PySpark depuis le fichier telecharge en local (pas de telechargement reseau)
 COPY wheels/ /tmp/wheels/
 RUN pip install /tmp/wheels/pyspark-3.5.0.tar.gz
 
 WORKDIR /home/work
-EXPOSE 8888 4040
+EXPOSE 8888 4040 8501
 
 CMD ["jupyter", "lab", "--ip=0.0.0.0", "--port=8888", "--no-browser", \
      "--allow-root", "--IdentityProvider.token=", "--ServerApp.root_dir=/home/work"]
