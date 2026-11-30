@@ -8,6 +8,9 @@ services:
     volumes:
       - ./notebooks:/home/work/notebooks
       - ./data:/home/work/data
+      - ./src:/home/work/src
+    environment:
+      - PYTHONPATH=/home/work/src
   dashboard:
     build: .
     container_name: dashboard-lakehouse
