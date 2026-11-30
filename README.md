@@ -1,5 +1,7 @@
 # Lakehouse E-commerce
 
+[![CI](https://github.com/elmehdibenali/lakehouse-ecommerce/actions/workflows/ci.yml/badge.svg)](https://github.com/elmehdibenali/lakehouse-ecommerce/actions/workflows/ci.yml)
+
 Pipeline Big Data en **PySpark** et architecture **Médaillon** (Bronze, Silver, Gold) sur le jeu de données public **Olist** (e-commerce brésilien : 9 fichiers CSV, environ 100 000 commandes, 2016 à 2018). Le projet va de l'audit des données brutes jusqu'à un modèle en étoile et six familles d'indicateurs métier, avec réconciliation du chiffre d'affaires entre les couches et une étude d'optimisation Spark mesurée.
 
 Auteur : `El Mehdi Benali`, étudiant en Big Data, EMSI (Maroc).
@@ -59,14 +61,19 @@ PySpark 3.5.0, Parquet, JupyterLab, Docker et Docker Compose.
 ## Lancer le projet
 
 1. Télécharger les 9 CSV du jeu de données Olist (Kaggle) et les placer dans `data/raw/`. Les données ne sont pas versionnées.
-2. Démarrer l'environnement :
+2. Démarrer l'environnement et lancer le pipeline :
 
 ```bash
-docker compose up --build
+make up         # équivalent : docker compose up --build -d
+make pipeline   # équivalent : docker compose exec spark python -m lakehouse all
 ```
 
-3. Ouvrir JupyterLab sur http://localhost:8889 (si un jeton est demandé, il est affiché dans `docker compose logs spark`). La Spark UI est sur http://localhost:4040 pendant l'exécution d'un notebook.
-4. Exécuter les notebooks dans l'ordre. Les données sont écrites dans `data/bronze/`, `data/silver/` puis `data/gold/`.
+`make` n'est pas installé par défaut sous Windows. Sans `make`, utiliser directement les commandes `docker compose` équivalentes indiquées ci-dessus et dans le tableau plus bas.
+
+3. Ouvrir JupyterLab sur http://localhost:8889 (si un jeton est demandé, il est affiché dans `docker compose logs spark`). La Spark UI est sur http://localhost:4040 pendant l'exécution.
+4. Les données sont écrites dans `data/bronze/`, `data/silver/` puis `data/gold/`.
+
+Le pipeline peut aussi être lancé couche par couche (`python -m lakehouse bronze|silver|gold`), ou via les notebooks, qui importent désormais le paquet `lakehouse` et servent de journal d'audit pas à pas :
 
 | Notebook | Contenu |
 |---|---|
@@ -75,6 +82,33 @@ docker compose up --build
 | `02_silver.ipynb` | Nettoyage, règles de qualité, quarantaine |
 | `03_gold.ipynb` | Modèle en étoile, indicateurs M1 à M6, réconciliation du CA |
 | `04_optimisation.ipynb` | Plans d'exécution, mesures, comparaisons Spark |
+| `05_dashboard_export.ipynb` | Export des tables Gold pour le tableau de bord |
+
+### Commandes `make` et équivalents `docker compose`
+
+| `make` | Équivalent `docker compose` | Rôle |
+|---|---|---|
+| `make up` | `docker compose up --build -d` | Démarre les conteneurs |
+| `make down` | `docker compose down` | Arrête les conteneurs |
+| `make pipeline` | `docker compose exec spark python -m lakehouse all` | Lance Bronze + Silver + Gold |
+| `make test` | `docker compose exec spark pytest` | Lance les tests |
+| `make dashboard` | `docker compose up --build -d dashboard` | Démarre le tableau de bord Streamlit |
+| `make export` | `docker compose exec spark python -m lakehouse export` | Exporte les CSV du tableau de bord |
+
+## Tests
+
+Les tests unitaires (petits DataFrames fabriqués : intervalle de Wilson, régions, sessions à 24 h, segmentation RFM, absence de fan-out) tournent sans les données réelles :
+
+```bash
+make test
+# ou, hors Docker, avec uv :
+uv sync
+uv run pytest -m "not data"
+```
+
+Un test de non-régression (`tests/test_regression_data.py`, marqué `@pytest.mark.data`) compare le pipeline aux chiffres mesurés et documentés (CA par couche, dimensions/faits, nombre de tables KPI). Il est ignoré automatiquement si `DATA_DIR/raw` (les 9 CSV) est absent, donc en intégration continue.
+
+L'intégration continue (GitHub Actions, badge en haut de ce fichier) installe Java, Python 3.11 et PySpark 3.5.0 depuis PyPI via `uv`, puis lance les tests sans les données réelles.
 
 ## Structure du dépôt
 
@@ -82,9 +116,15 @@ docker compose up --build
 .
 ├── Dockerfile
 ├── docker-compose.yml
+├── Makefile
+├── pyproject.toml
+├── .github/workflows/ci.yml   intégration continue
+├── src/lakehouse/             paquet Python du pipeline (bronze, silver, gold, stats, config, CLI)
+├── tests/                     tests pytest (unitaires + non-régression sur données réelles)
 ├── docs/            documentation (cadrage, audit, schéma, Silver, Gold, optimisation, rapport final)
-├── notebooks/       les cinq notebooks du pipeline
-└── data/            non versionné (raw, bronze, silver, gold)
+├── notebooks/       les six notebooks du pipeline (importent le paquet lakehouse)
+├── dashboard/       tableau de bord Streamlit
+└── data/            non versionné (raw, bronze, silver, gold, exports)
 ```
 
 ## Documentation
@@ -105,9 +145,11 @@ docker compose up --build
 - Chaque résultat est classé en constat (mesuré) ou en hypothèse (non démontrée) ; aucune cause n'est affirmée sans preuve.
 - Les optimisations ne sont mesurées que sur des requêtes dont la justesse est vérifiée, avec 15 exécutions entrelacées et une règle de décision sur les intervalles interquartiles.
 
-## Suite prévue
+## Suite
 
-Refactoring en modules Python avec tests, outillage Docker/Makefile, contrôles de qualité automatisés, Delta Lake, orchestration Airflow, intégration continue, test de montée en charge, tableau de bord. Ces étapes sont planifiées et ne sont pas incluses dans la version 1.0.
+Fait depuis la v1.0 : refactoring du pipeline en paquet Python (`src/lakehouse/`), tests pytest (unitaires et non-régression), Makefile, intégration continue GitHub Actions.
+
+Planifié ensuite (voir [docs/rapport_final.md](docs/rapport_final.md)) : contrôles de qualité automatisés entre couches, Delta Lake (MERGE), orchestration Airflow, test de montée en charge.
 
 ## Données
 
