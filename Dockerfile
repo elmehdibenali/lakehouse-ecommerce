@@ -22,6 +22,9 @@ RUN pip install --default-timeout=1000 --retries 10 streamlit plotly
 COPY wheels/ /tmp/wheels/
 RUN pip install /tmp/wheels/pyspark-3.5.0.tar.gz
 
+# Tests (pytest)
+RUN pip install --default-timeout=1000 --retries 10 pytest
+
 WORKDIR /home/work
 EXPOSE 8888 4040 8501
 

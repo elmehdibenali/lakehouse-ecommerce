@@ -9,6 +9,8 @@ services:
       - ./notebooks:/home/work/notebooks
       - ./data:/home/work/data
       - ./src:/home/work/src
+      - ./tests:/home/work/tests
+      - ./pyproject.toml:/home/work/pyproject.toml
     environment:
       - PYTHONPATH=/home/work/src
   dashboard:
