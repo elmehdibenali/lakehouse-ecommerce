@@ -73,7 +73,7 @@ make pipeline   # équivalent : docker compose exec spark python -m lakehouse al
 3. Ouvrir JupyterLab sur http://localhost:8889 (si un jeton est demandé, il est affiché dans `docker compose logs spark`). La Spark UI est sur http://localhost:4040 pendant l'exécution.
 4. Les données sont écrites dans `data/bronze/`, `data/silver/` puis `data/gold/`.
 
-Le pipeline peut aussi être lancé couche par couche (`python -m lakehouse bronze|silver|gold`), ou via les notebooks, qui importent désormais le paquet `lakehouse` et servent de journal d'audit pas à pas :
+Le pipeline peut aussi être lancé couche par couche (`python -m lakehouse bronze|silver|gold`). `src/lakehouse/` est la logique de référence du pipeline : les notebooks 01, 02 et 05 l'importent entièrement ; 03 et 04 n'en importent que la configuration, la session Spark et les étapes de construction les plus isolées (dimensions, faits), et gardent en propre leurs cellules d'indicateurs et d'expérimentation. Les notebooks restent le journal d'audit pas à pas du projet :
 
 | Notebook | Contenu |
 |---|---|
@@ -97,14 +97,14 @@ Le pipeline peut aussi être lancé couche par couche (`python -m lakehouse bron
 
 ## Tests
 
-Les tests unitaires (petits DataFrames fabriqués : intervalle de Wilson, régions, sessions à 24 h, segmentation RFM, absence de fan-out) tournent sans les données réelles :
+Les tests se lancent dans Docker :
 
 ```bash
-make test
-# ou, hors Docker, avec uv :
-uv sync
-uv run pytest -m "not data"
+docker compose exec spark pytest
+# ou : make test
 ```
+
+Les tests unitaires (petits DataFrames fabriqués : intervalle de Wilson, régions, sessions à 24 h, segmentation RFM, absence de fan-out) peuvent aussi tourner hors Docker, avec `uv` et un JDK 8/11/17 (`uv sync` puis `uv run pytest -m "not data"`) ; PySpark 3.5.0 n'est pas compatible avec un JDK plus récent.
 
 Un test de non-régression (`tests/test_regression_data.py`, marqué `@pytest.mark.data`) compare le pipeline aux chiffres mesurés et documentés (CA par couche, dimensions/faits, nombre de tables KPI). Il est ignoré automatiquement si `DATA_DIR/raw` (les 9 CSV) est absent, donc en intégration continue.
 
@@ -119,10 +119,10 @@ L'intégration continue (GitHub Actions, badge en haut de ce fichier) installe J
 ├── Makefile
 ├── pyproject.toml
 ├── .github/workflows/ci.yml   intégration continue
-├── src/lakehouse/             paquet Python du pipeline (bronze, silver, gold, stats, config, CLI)
+├── src/lakehouse/             logique de référence du pipeline (bronze, silver, gold, stats, config, CLI)
 ├── tests/                     tests pytest (unitaires + non-régression sur données réelles)
 ├── docs/            documentation (cadrage, audit, schéma, Silver, Gold, optimisation, rapport final)
-├── notebooks/       les six notebooks du pipeline (importent le paquet lakehouse)
+├── notebooks/       les six notebooks du pipeline (certains importent lakehouse en partie seulement)
 ├── dashboard/       tableau de bord Streamlit
 └── data/            non versionné (raw, bronze, silver, gold, exports)
 ```
