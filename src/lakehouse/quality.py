@@ -16,6 +16,7 @@ from pyspark.sql import functions as F
 from . import config
 from .bronze import ATTENDU as BRONZE_ATTENDU
 from .gold import reconciliation as gold_reconciliation
+from .io import read_table
 
 # Expected shapes for the 6 base Gold tables, measured once and documented in
 # README.md / docs/gold.md. Reused by tests/test_regression_data.py so there is a
@@ -162,16 +163,16 @@ def check_gold(spark, bronze_dir: Optional[str] = None, silver_dir: Optional[str
     checks = []
 
     for nom, (rows, cols) in GOLD_BASE_SHAPES.items():
-        df = spark.read.parquet(gold_dir + nom)
+        df = read_table(spark, gold_dir + nom)
         checks.append(_row_count_check(df, f"gold.{nom}", rows))
         n_cols = len(df.columns)
         checks.append(Check(f"gold.{nom}.column_count", n_cols == cols, n_cols, cols))
 
     foi = spark.read.parquet(gold_dir + "fact_order_items")
-    fo = spark.read.parquet(gold_dir + "fact_orders")
+    fo = read_table(spark, gold_dir + "fact_orders")
     dp = spark.read.parquet(gold_dir + "dim_product")
     ds = spark.read.parquet(gold_dir + "dim_seller")
-    dc = spark.read.parquet(gold_dir + "dim_customer")
+    dc = read_table(spark, gold_dir + "dim_customer")
     dd = spark.read.parquet(gold_dir + "dim_date").select(F.col("date_key").alias("order_date_key"))
 
     # Referential integrity: every foreign key on a fact must exist in its dimension.

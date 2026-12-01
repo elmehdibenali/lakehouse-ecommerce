@@ -1,6 +1,11 @@
 """Gold layer: star schema (dimensions + facts) and the M1..M6 KPI families."""
-from .. import config
+from .. import config, io
 from . import dimensions, facts, kpi_m1, kpi_m2, kpi_m3, kpi_m4, kpi_m5, kpi_m6, reconciliation
+
+# Only these two Gold tables are stored as Delta (see README.md for why: they are the
+# ones a later MERGE/upsert would realistically target). Every other table, including
+# fact_order_items, stays Parquet.
+DELTA_TABLES = {"dim_customer", "fact_orders"}
 
 
 def run_gold(spark, silver_dir: str = None, gold_dir: str = None, bronze_dir: str = None):
@@ -12,8 +17,8 @@ def run_gold(spark, silver_dir: str = None, gold_dir: str = None, bronze_dir: st
         return spark.read.parquet(silver_dir + nom)
 
     def ecrire_gold(df, nom):
-        df.coalesce(1).write.mode("overwrite").parquet(gold_dir + nom)
-        return df
+        fmt = "delta" if nom in DELTA_TABLES else "parquet"
+        return io.write_table(df.coalesce(1), gold_dir + nom, mode="overwrite", format=fmt)
 
     silver_products = lire_silver("products")
     silver_sellers = lire_silver("sellers")

@@ -10,6 +10,7 @@ import pytest
 from pyspark.sql import functions as F
 
 from lakehouse import config
+from lakehouse.io import read_table
 from lakehouse.quality import GOLD_BASE_SHAPES
 
 pytestmark = pytest.mark.data
@@ -18,7 +19,7 @@ pytestmark = pytest.mark.data
 def test_revenue_reconciliation(spark):
     bronze_oi = spark.read.parquet(config.BRONZE + "order_items")
     quarantine_oi = spark.read.parquet(config.SILVER + "quarantine_order_items")
-    foi = spark.read.parquet(config.GOLD + "fact_order_items")
+    foi = read_table(spark, config.GOLD + "fact_order_items")
 
     ca_bronze = bronze_oi.agg(F.sum(F.col("price").cast("double"))).first()[0]
     ca_quarantaine = quarantine_oi.agg(F.sum("price")).first()[0]
@@ -35,7 +36,7 @@ def test_revenue_reconciliation(spark):
 
 @pytest.mark.parametrize("nom,rows,cols", [(nom, rows, cols) for nom, (rows, cols) in GOLD_BASE_SHAPES.items()])
 def test_gold_base_table_shapes(spark, nom, rows, cols):
-    df = spark.read.parquet(config.GOLD + nom)
+    df = read_table(spark, config.GOLD + nom)
     assert df.count() == rows
     assert len(df.columns) == cols
 
