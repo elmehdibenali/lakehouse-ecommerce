@@ -1,4 +1,4 @@
-.PHONY: up down pipeline test dashboard export
+.PHONY: up down pipeline test check dashboard export
 
 up:
 	docker compose up --build -d
@@ -11,6 +11,9 @@ pipeline:
 
 test:
 	docker compose exec spark pytest
+
+check:
+	docker compose exec spark python -m lakehouse check
 
 dashboard:
 	docker compose up --build -d dashboard

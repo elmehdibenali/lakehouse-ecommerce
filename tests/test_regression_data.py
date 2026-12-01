@@ -10,6 +10,7 @@ import pytest
 from pyspark.sql import functions as F
 
 from lakehouse import config
+from lakehouse.quality import GOLD_BASE_SHAPES
 
 pytestmark = pytest.mark.data
 
@@ -32,14 +33,7 @@ def test_revenue_reconciliation(spark):
     assert ca_ventes == pytest.approx(13_491_302.13, abs=0.01)
 
 
-@pytest.mark.parametrize("nom,rows,cols", [
-    ("fact_order_items", 112_626, 13),
-    ("fact_orders", 99_410, 34),
-    ("dim_date", 852, 10),
-    ("dim_product", 32_951, 12),
-    ("dim_seller", 3_095, 7),
-    ("dim_customer", 96_067, 7),
-])
+@pytest.mark.parametrize("nom,rows,cols", [(nom, rows, cols) for nom, (rows, cols) in GOLD_BASE_SHAPES.items()])
 def test_gold_base_table_shapes(spark, nom, rows, cols):
     df = spark.read.parquet(config.GOLD + nom)
     assert df.count() == rows

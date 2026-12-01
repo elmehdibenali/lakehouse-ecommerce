@@ -45,6 +45,14 @@ SCHEMAS = {
     for nom, cols in COLUMNS.items()
 }
 
+# Reference row counts from the Test A / raw-file audit (docs/schema.md), used both
+# to validate ingestion and, in quality.py, as the Bronze data-quality reference.
+ATTENDU = {
+    "customers": 99441, "geolocation": 1000163, "order_items": 112650,
+    "order_payments": 103886, "order_reviews": 99224, "orders": 99441,
+    "products": 32951, "sellers": 3095, "category_translation": 71,
+}
+
 
 def lire_csv(spark, nom: str, raw_dir: str = None):
     """Read a raw CSV with its explicit all-string schema, with no transformation."""
